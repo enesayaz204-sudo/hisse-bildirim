@@ -1,0 +1,41 @@
+name: Nasdaq yukselen tarayici
+
+on:
+  schedule:
+    - cron: "*/5 9-23,0-1 * * *"
+  workflow_dispatch:
+    inputs:
+      test:
+        description: "Test mesaji gonder (1)"
+        required: false
+        default: "0"
+
+permissions:
+  contents: write
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Paketleri kur
+        run: pip install yfinance requests
+
+      - name: Tara
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TEST: ${{ github.event.inputs.test }}
+        run: python scan.py
+
+      - name: Durumu kaydet
+        run: |
+          git config user.name "bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add seen.json
+          git diff --cached --quiet || (git commit -m "seen" && git push)
